@@ -2,10 +2,15 @@
   "parol": {
     "grup": "Ağrı kesici / Ateş düşürücü",
     "etken_madde": "Parasetamol",
-    "kullanim": "Hafif ve orta şiddetli ağrılar ile ateşin semptomatik tedavisi.",
+    "kullanim": "Hafif-orta ağrılar ve ateşin semptomatik tedavisi.",
     "yan_etkiler": [
-      "Nadir alerjik reaksiyonlar",
-      "Önerilen dozun aşılmasında karaciğer hasarı riski"
+      "Nadir alerjik reaksiyon",
+      "Doz aşımında karaciğer hasarı riski"
+    ],
+    "aliases": [
+      "parasetamol",
+      "500 mg",
+      "atabay"
     ]
   },
   "majezik": {
@@ -24,15 +29,236 @@
     "yan_etkiler": [
       "Damlatma sonrası geçici bulanık görme",
       "Hafif batma veya tahriş"
+    ],
+    "aliases": [
+      "yapay gozyasi",
+      "goz damlasi"
     ]
   },
   "ibucold c": {
-    "grup": "Soğuk algınlığı / Ağrı kesici-ateş düşürücü kombinasyonu",
-    "etken_madde": "İbuprofen + Klorfeniramin / Psödoefedrin (kutu/formuna göre değişir)",
-    "kullanim": "Soğuk algınlığı ve gribe bağlı ağrı, ateş, burun tıkanıklığı gibi belirtilerin kısa süreli rahatlatılması.",
+    "grup": "Soğuk algınlığı / Kombinasyon",
+    "etken_madde": "İbuprofen + Psödoefedrin + C vitamini",
+    "kullanim": "Grip ve soğuk algınlığına bağlı ağrı, ateş ve burun tıkanıklığı.",
     "yan_etkiler": [
-      "Uyku hali, sersemlik, ağız kuruluğu",
-      "Mide rahatsızlığı, çarpıntı veya tansiyon yükselmesi (içeriğe göre)"
+      "Uyku hali veya çarpıntı/üşüme",
+      "Mide rahatsızlığı, tansiyon artışı"
+    ],
+    "aliases": [
+      "ibucold",
+      "ibuprofen",
+      "humanis"
+    ]
+  },
+  "aerius": {
+    "grup": "Antihistaminik / Alerji",
+    "etken_madde": "Desloratadin",
+    "kullanim": "Alerjik rinit ve ürtiker (kurdeşen) belirtilerinin hafifletilmesi.",
+    "yan_etkiler": [
+      "Yorgunluk, baş ağrısı",
+      "Ağız kuruluğu"
+    ],
+    "aliases": [
+      "desloratadin",
+      "5 mg"
+    ]
+  },
+  "apranax": {
+    "grup": "Ağrı kesici / İltihap giderici (NSAİİ)",
+    "etken_madde": "Naproksen sodyum",
+    "kullanim": "Kas-iskelet, diş, baş ve adet ağrılarının kısa süreli tedavisi.",
+    "yan_etkiler": [
+      "Mide yanması, bulantı",
+      "Mide-bağırsak ve böbrek riski"
+    ],
+    "aliases": [
+      "apranax fort",
+      "naproksen",
+      "naproxen"
+    ]
+  },
+  "arveles": {
+    "grup": "Ağrı kesici / İltihap giderici (NSAİİ)",
+    "etken_madde": "Deksketoprofen trometamol",
+    "kullanim": "Akut ağrı ve iltihaplı durumların semptomatik tedavisi.",
+    "yan_etkiler": [
+      "Bulantı, baş dönmesi",
+      "Mide tahrişi"
+    ],
+    "aliases": [
+      "deksketoprofen",
+      "dexketoprofen"
+    ]
+  },
+  "asprin": {
+    "grup": "Ağrı kesici / Ateş düşürücü / Antiplatelet",
+    "etken_madde": "Asetilsalisilik asit",
+    "kullanim": "Ağrı/ateş veya hekim önerisine göre trombosit agregasyonunun önlenmesi.",
+    "yan_etkiler": [
+      "Mide rahatsızlığı, kanama eğilimi",
+      "Reye sendromu uyarısı (çocuk/gençlerde)"
+    ],
+    "aliases": [
+      "aspirin",
+      "asetilsalisilik",
+      "bayer"
+    ]
+  },
+  "lansor": {
+    "grup": "Mide koruyucu (Proton pompası inhibitörü)",
+    "etken_madde": "Lansoprazol",
+    "kullanim": "Reflü, gastrit ve mide ülseri tedavisinde mide asidinin azaltılması.",
+    "yan_etkiler": [
+      "Baş ağrısı, ishal veya kabızlık",
+      "Uzun kullanımda B12/magnezyum azalması"
+    ],
+    "aliases": [
+      "lansob",
+      "lansoprazol",
+      "mikropellet"
+    ]
+  },
+  "largopen": {
+    "grup": "Antibiyotik (Penisilin grubu)",
+    "etken_madde": "Amoksisilin",
+    "kullanim": "Bakteriyel enfeksiyonların tedavisi (reçete ve hekim dozuna göre).",
+    "yan_etkiler": [
+      "İshal, bulantı",
+      "Alerjik döküntü"
+    ],
+    "aliases": [
+      "amoksisilin",
+      "500 mg"
+    ]
+  },
+  "nexium": {
+    "grup": "Mide koruyucu (Proton pompası inhibitörü)",
+    "etken_madde": "Esomeprazol",
+    "kullanim": "Gastroözofageal reflü ve asit kaynaklı mide şikayetleri.",
+    "yan_etkiler": [
+      "Karın ağrısı, gaz, baş ağrısı",
+      "Uzun süreli kullanımda kemik/elektrolit riski"
+    ],
+    "aliases": [
+      "20 mg",
+      "asomeprazole",
+      "astrazeneca",
+      "esomeprazol",
+      "nexium"
+    ]
+  },
+  "nurofen": {
+    "grup": "Soğuk algınlığı / Kombinasyon",
+    "etken_madde": "İbuprofen + Psödoefedrin (formuna göre)",
+    "kullanim": "Soğuk algınlığı, sinüs basıncı, ağrı ve ateş belirtileri.",
+    "yan_etkiler": [
+      "Mide rahatsızlığı, huzursuzluk",
+      "Tansiyon/nabız etkileri"
+    ],
+    "aliases": [
+      "cold & flu",
+      "cold and flu",
+      "cold flu",
+      "colo & flu",
+      "ibuprofen",
+      "nurofcn"
+    ]
+  },
+  "vermidon": {
+    "grup": "Ağrı kesici / Ateş düşürücü / NSAİİ",
+    "etken_madde": "Mefenamik asit",
+    "kullanim": "Kısa süreli kas, diş ve adet ağrılarının tedavisi.",
+    "yan_etkiler": [
+      "Mide ağrısı, ishal",
+      "Mide-bağırsak tahrişi"
+    ],
+    "aliases": [
+      "mefenamik",
+      "sandoz"
+    ]
+  },
+  "voltaren": {
+    "grup": "Ağrı kesici / Topikal NSAİİ (Jel)",
+    "etken_madde": "Diklofenak",
+    "kullanim": "Bölgesel kas, eklem ve burkulma ağrılarında harici uygulama.",
+    "yan_etkiler": [
+      "Uygulama yerinde kızarıklık, kuruluk",
+      "Nadir sistemik NSAİİ etkileri"
+    ],
+    "aliases": [
+      "emulgel",
+      "diklofenak",
+      "jel"
+    ]
+  },
+  "zitromax": {
+    "grup": "Antibiyotik (Makrolid grubu)",
+    "etken_madde": "Azitromisin",
+    "kullanim": "Bakteriyel solunum ve doku enfeksiyonları (hekim kontrolünde).",
+    "yan_etkiler": [
+      "İshal, karın ağrısı, bulantı",
+      "Ritim/işitme ile ilgili nadir uyarılar"
+    ],
+    "aliases": [
+      "azitromisin",
+      "azitromicina",
+      "pfizer"
+    ]
+  },
+  "zyrtec": {
+    "grup": "Antihistaminik / Alerji",
+    "etken_madde": "Setirizin",
+    "kullanim": "Mevsimsel alerji ve ürtiker semptomlarının azaltılması.",
+    "yan_etkiler": [
+      "Uyku hali, yorgunluk",
+      "Ağız kuruluğu"
+    ],
+    "aliases": [
+      "setirizin",
+      "10 mg"
+    ]
+  },
+  "ritalin": {
+    "grup": "santral sinir sistemi stimülanı",
+    "etken_madde": "metilfenidat hidroklorür",
+    "kullanim": "dikkat eksikliği hiperaktivite bozukluğu (dehb) ve narkolepsi tedavisi",
+    "yan_etkiler": [
+      "uykusuzluk",
+      "iştahsızlık",
+      "baş ağrısı",
+      "karpal veya periferik vazokonstriksiyon",
+      "tabiol bozuklukları",
+      "anksiyete",
+      "taşikardi"
+    ],
+    "aliases": [
+      "ritalin",
+      "metilfenidat"
+    ]
+  },
+  "tiyokas mono": {
+    "grup": "Nonsteroid Antiinflamatuar İlaç (NSAİİ)",
+    "etken_madde": "Deksketoprofen Trometamol",
+    "kullanim": "Kas ve eklem ağrılarının, iltihaplı durumların ve spor yaralanmalarının bölgesel tedavisinde kullanılır.",
+    "yan_etkiler": [
+      "Uygulama bölgesinde kızarıklık",
+      "Kaşıntı",
+      "Ciltte tahriş veya yanma hissi"
+    ],
+    "aliases": [
+      "tiyokas",
+      "deksketoprofen",
+      "dexketoprofen"
+    ]
+  },
+  "xanax": {
+    "grup": "Benzodiazepinler",
+    "etken_madde": "Alprazolam",
+    "kullanim": "Anksiyete ve panik bozukluk tedavisi",
+    "yan_etkiler": [
+      "Uykululuk hali, Baş dönmesi, Hafıza problemleri, Denge kaybı, Yorgunluk"
+    ],
+    "aliases": [
+      "alprazolam"
     ]
   }
 }
