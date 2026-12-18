@@ -1,0 +1,38 @@
+{
+  "parol": {
+    "grup": "Ağrı kesici / Ateş düşürücü",
+    "etken_madde": "Parasetamol",
+    "kullanim": "Hafif ve orta şiddetli ağrılar ile ateşin semptomatik tedavisi.",
+    "yan_etkiler": [
+      "Nadir alerjik reaksiyonlar",
+      "Önerilen dozun aşılmasında karaciğer hasarı riski"
+    ]
+  },
+  "majezik": {
+    "grup": "Ağrı kesici / İltihap giderici (NSAİİ)",
+    "etken_madde": "Flurbiprofen",
+    "kullanim": "Diş, kas-iskelet ve eklem ağrılarının kısa süreli tedavisi.",
+    "yan_etkiler": [
+      "Mide yanması, bulantı, hazımsızlık",
+      "Uzun veya yüksek doz kullanımda mide-bağırsak ve böbrek riski"
+    ]
+  },
+  "refresh": {
+    "grup": "Göz damlası (Yapay gözyaşı)",
+    "etken_madde": "Karboksimetilselüloz (ürüne göre değişebilir)",
+    "kullanim": "Göz kuruluğu ve yanma hissinin rahatlatılması.",
+    "yan_etkiler": [
+      "Damlatma sonrası geçici bulanık görme",
+      "Hafif batma veya tahriş"
+    ]
+  },
+  "ibucold c": {
+    "grup": "Soğuk algınlığı / Ağrı kesici-ateş düşürücü kombinasyonu",
+    "etken_madde": "İbuprofen + Klorfeniramin / Psödoefedrin (kutu/formuna göre değişir)",
+    "kullanim": "Soğuk algınlığı ve gribe bağlı ağrı, ateş, burun tıkanıklığı gibi belirtilerin kısa süreli rahatlatılması.",
+    "yan_etkiler": [
+      "Uyku hali, sersemlik, ağız kuruluğu",
+      "Mide rahatsızlığı, çarpıntı veya tansiyon yükselmesi (içeriğe göre)"
+    ]
+  }
+}
