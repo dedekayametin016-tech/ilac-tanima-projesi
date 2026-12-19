@@ -260,5 +260,38 @@
     "aliases": [
       "alprazolam"
     ]
+  },
+  "lyrica": {
+    "grup": "Antiepileptik / Nöropatik Ağrı İlacı",
+    "etken_madde": "Pregabalin",
+    "kullanim": "Nöropatik ağrı, epilepsi ve yaygın anksiyete bozukluğu tedavisinde kullanılır.",
+    "yan_etkiler": [
+      "Baş dönmesi",
+      "Uyku hali",
+      "Kilo alma",
+      "Ağız kuruluğu",
+      "Bulanık görme"
+    ],
+    "aliases": [
+      "pregabalin",
+      "lyrica 75 mg"
+    ]
+  },
+  "gaviscon": {
+    "grup": "Antiasit ve Aljinat",
+    "etken_madde": "Sodyum aljinat, Sodyum bikarbonat, Kalsiyum karbonat",
+    "kullanim": "Reflü, mide yanması ve hazımsızlık semptomlarının giderilmesi",
+    "yan_etkiler": [
+      "Alerjik reaksiyonlar",
+      "Gaz",
+      "Kabızlık veya ishal",
+      "Karın krampları"
+    ],
+    "aliases": [
+      "gaviscon oral süspansiyon",
+      "sodyum aljinat",
+      "sodyum bikarbonat",
+      "kalsiyum karbonat"
+    ]
   }
 }

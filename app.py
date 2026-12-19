@@ -1,12 +1,9 @@
 import json
+import os
 import re
-import unicodedata
-from difflib import get_close_matches
+from collections import defaultdict
 from pathlib import Path
 
-import cv2
-import easyocr
-import numpy as np
 import streamlit as st
 from google import genai
 from google.genai import types
@@ -14,20 +11,7 @@ from google.genai import types
 DB_PATH = Path("data/ilac_bilgi.json")
 IMAGES_DIR = Path("images")
 
-st.set_page_config(page_title="İlaç Tanıma Asistanı", page_icon="💊", layout="wide")
-
-
-def metin_normalize(text: str) -> str:
-    text = text.lower().strip()
-    text = unicodedata.normalize("NFKD", text)
-    text = "".join(ch for ch in text if not unicodedata.combining(ch))
-    text = re.sub(r"[^a-z0-9\s]", " ", text)
-    return re.sub(r"\s+", " ", text).strip()
-
-
-@st.cache_resource
-def load_reader():
-    return easyocr.Reader(["en", "tr"], gpu=False)
+st.set_page_config(page_title="Yeni İlaç Ekle", page_icon="💊", layout="wide")
 
 
 def load_db() -> dict:
@@ -44,51 +28,69 @@ def save_db(db: dict) -> None:
         json.dump(db, f, ensure_ascii=False, indent=2)
 
 
-def goruntu_hazirla(bgr_img: np.ndarray):
-    h, w = bgr_img.shape[:2]
-    max_side = 1200
-    if max(h, w) > max_side:
-        scale = max_side / max(h, w)
-        bgr_img = cv2.resize(
-            bgr_img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA
-        )
-
-    gray = cv2.cvtColor(bgr_img, cv2.COLOR_BGR2GRAY)
-    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-    enhanced = clahe.apply(gray)
-    return bgr_img, enhanced
+def get_secret_key() -> str:
+    env_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if env_key:
+        return env_key
+    try:
+        return str(st.secrets.get("GEMINI_API_KEY", "")).strip()
+    except Exception:
+        return ""
 
 
-def ilac_eslestir(okunan_norm: str, db: dict):
-    # 1. Önce anahtar isim
-    for anahtar, bilgi in db.items():
-        anahtar_norm = metin_normalize(anahtar)
-        if anahtar_norm and re.search(rf"\b{re.escape(anahtar_norm)}\b", okunan_norm):
-            return anahtar, bilgi, "tam_isim"
+def mevcut_grup_isimleri(db: dict) -> list[str]:
+    harita = {}
+    for bilgi in db.values():
+        g = (bilgi.get("grup") or "Diğer").strip()
+        anahtar = g.casefold()
+        if anahtar not in harita:
+            harita[anahtar] = g
+    return sorted(harita.values(), key=lambda x: x.casefold())
 
-    # 2. Sonra aliases
-    for anahtar, bilgi in db.items():
-        aliases_norm = [metin_normalize(a) for a in bilgi.get("aliases", [])]
-        if any(a and re.search(rf"\b{re.escape(a)}\b", okunan_norm) for a in aliases_norm):
-            return anahtar, bilgi, "alias"
 
-    # 3. Yakın aday önerisi
-    aday_isimler = [metin_normalize(k) for k in db.keys()]
-    oneriler = []
-    for kelime in okunan_norm.split():
-        oneriler.extend(get_close_matches(kelime, aday_isimler, n=2, cutoff=0.75))
-    return None, list(dict.fromkeys(oneriler)), "oneri"
+def grup_eslestir(girilen_grup: str, db: dict) -> str:
+    temiz = (girilen_grup or "Diğer").strip()
+    for bilgi in db.values():
+        mevcut = (bilgi.get("grup") or "").strip()
+        if mevcut and mevcut.casefold() == temiz.casefold():
+            return mevcut
+    return temiz
+
+
+def gruplari_duzenle(db: dict) -> dict:
+    gruplar = defaultdict(list)
+    grup_gorunen_ad = {}
+
+    for ad, bilgi in sorted(db.items(), key=lambda x: x[0].lower()):
+        ham_grup = (bilgi.get("grup") or "Diğer").strip()
+        anahtar = ham_grup.casefold()
+        if anahtar not in grup_gorunen_ad:
+            grup_gorunen_ad[anahtar] = ham_grup
+        gruplar[grup_gorunen_ad[anahtar]].append((ad, bilgi))
+
+    return dict(sorted(gruplar.items(), key=lambda x: x[0].casefold()))
+
+
+def gorsel_bul(ilac_adi: str):
+    temiz = ilac_adi.replace(" ", "_")
+    for uzanti in [".jpg", ".jpeg", ".png", ".webp"]:
+        aday = IMAGES_DIR / f"{temiz}{uzanti}"
+        if aday.exists():
+            return str(aday)
+    return None
 
 
 db = load_db()
-reader = load_reader()
+varsayilan_key = get_secret_key()
+mevcut_gruplar = mevcut_grup_isimleri(db)
 
 with st.sidebar:
     st.header("⚙️ Yapay Zeka Ayarı")
     gemini_api_key = st.text_input(
         "Gemini API Key",
+        value=varsayilan_key,
         type="password",
-        help="Kopyaladığın API anahtarını buraya yapıştır.",
+        help="GEMINI_API_KEY ortam değişkeni varsa otomatik gelir.",
     )
     gemini_model = st.selectbox(
         "Gemini Modeli",
@@ -100,96 +102,15 @@ with st.sidebar:
         index=0,
         help="Hesabında 404 çıkarsa diğer seçeneği deneyebilirsin.",
     )
+    st.divider()
+    st.caption(f"Hafızadaki kayıt sayısı: **{len(db)}**")
 
-st.title("💊 İlaç Tanıma ve Hafıza Arayüzü")
-st.caption("Eğitim amaçlı prototiptir; kesin bilgi için prospektüs, eczacı veya hekime danışın.")
+st.title("➕ Yeni İlaç Ekle")
+st.caption("Sadece kutu fotoğrafını yükle; yapay zeka ilacı inceleyip alanları otomatik doldursun.")
 
-sekme1, sekme2, sekme3 = st.tabs(["📷 Fotoğraftan Tanı", "📚 İlaç Rehberi", "➕ Yeni İlaç Ekle"])
+col_ekle, col_liste = st.columns([1.15, 1])
 
-with sekme1:
-    col_sol, col_sag = st.columns([1, 1])
-    with col_sol:
-        yuklenen = st.file_uploader(
-            "İlaç kutusu fotoğrafı yükle", type=["jpg", "jpeg", "png", "webp"]
-        )
-        min_skor = st.slider("Minimum OCR güven skoru", 0.10, 0.80, 0.25, 0.05)
-
-    if yuklenen is not None:
-        file_bytes = np.asarray(bytearray(yuklenen.read()), dtype=np.uint8)
-        orig = cv2.imdecode(file_bytes, cv2.IMREAD_COLOR)
-        orig_proc, proc = goruntu_hazirla(orig)
-
-        with st.spinner("OCR ile kutu okunuyor..."):
-            results = reader.readtext(proc, detail=1)
-
-        vis = orig_proc.copy()
-        parcalar, skorlar = [], []
-        for box, metin, skor in results:
-            if skor < min_skor:
-                continue
-            pts = np.array(box, dtype=np.int32)
-            cv2.polylines(vis, [pts], isClosed=True, color=(0, 220, 0), thickness=2)
-            parcalar.append(metin)
-            skorlar.append(skor)
-
-        okunan_raw = re.sub(r"\s+", " ", " ".join(parcalar)).strip()
-        okunan_norm = metin_normalize(okunan_raw)
-        ort_skor = (sum(skorlar) / len(skorlar)) if skorlar else 0.0
-
-        with col_sol:
-            st.image(
-                cv2.cvtColor(vis, cv2.COLOR_BGR2RGB),
-                caption="OCR Kutuları",
-                use_container_width=True,
-            )
-
-        with col_sag:
-            st.metric("Ort. OCR Skoru", f"{ort_skor:.2f}", delta=f"{len(skorlar)} kutu")
-            st.write("**Okunan metin:**", okunan_raw if okunan_raw else "(metin okunamadı)")
-
-            eslesen_ad, sonuc, mod = ilac_eslestir(okunan_norm, db)
-            if eslesen_ad:
-                st.success(f"Eşleşen ilaç: **{eslesen_ad.upper()}** ({mod})")
-                st.write("**Grup:**", sonuc.get("grup", "-"))
-                st.write("**Etken madde:**", sonuc.get("etken_madde", "-"))
-                st.write("**Kullanım:**", sonuc.get("kullanim", "-"))
-                st.write("**Yan etkiler:**")
-                for y in sonuc.get("yan_etkiler", []):
-                    st.write(f"- {y}")
-            else:
-                st.warning("Hafızadaki ilaçlarla tam eşleşmedi.")
-                if sonuc:
-                    st.info("En yakın adaylar: " + ", ".join(sonuc))
-
-with sekme2:
-    gruplar = sorted({v.get("grup", "Diğer") for v in db.values()})
-    secili_grup = st.selectbox("Grup filtrele", ["Tümü"] + gruplar)
-    arama = st.text_input("İlaç adı veya etken madde ara").strip().lower()
-
-    filtrelenmis = []
-    for ad, bilgi in sorted(db.items()):
-        if secili_grup != "Tümü" and bilgi.get("grup") != secili_grup:
-            continue
-        metin_ara = f"{ad} {bilgi.get('etken_madde', '')} {' '.join(bilgi.get('aliases', []))}".lower()
-        if arama and arama not in metin_ara:
-            continue
-        filtrelenmis.append((ad, bilgi))
-
-    st.write(f"Gösterilen kayıt: **{len(filtrelenmis)} / {len(db)}**")
-    for ad, bilgi in filtrelenmis:
-        with st.expander(f"{ad.upper()} — {bilgi.get('grup', '-')}"):
-            st.write("**Etken madde:**", bilgi.get("etken_madde", "-"))
-            st.write("**Kullanım:**", bilgi.get("kullanim", "-"))
-            st.write("**Aliases:**", ", ".join(bilgi.get("aliases", [])) or "-")
-            st.write("**Yan etkiler:**")
-            for y in bilgi.get("yan_etkiler", []):
-                st.write(f"- {y}")
-            gorsel_aday = IMAGES_DIR / f"{ad.replace(' ', '_')}.jpg"
-            if gorsel_aday.exists():
-                st.image(str(gorsel_aday), width=260)
-
-with sekme3:
-    st.write("Sadece kutu fotoğrafını yükle; yapay zeka ilacı inceleyip alanları otomatik doldursun.")
+with col_ekle:
     oto_foto = st.file_uploader(
         "Kutu fotoğrafı yükle",
         type=["jpg", "jpeg", "png", "webp"],
@@ -200,23 +121,32 @@ with sekme3:
         st.image(oto_foto, width=260, caption="Yüklenen fotoğraf")
 
     if st.button("✨ Fotoğraftan Otomatik Doldur"):
+        aktif_key = (gemini_api_key or varsayilan_key).strip()
         if oto_foto is None:
             st.warning("Önce bir fotoğraf yükle.")
-        elif not gemini_api_key:
-            st.error("Sol menüdeki 'Gemini API Key' alanına anahtarını girmelisin.")
+        elif not aktif_key:
+            st.error("GEMINI_API_KEY tanımlı değil; sol menüye yapıştır veya setx ile kaydet.")
         else:
             with st.spinner("Yapay zeka fotoğrafı inceliyor..."):
                 try:
-                    client = genai.Client(api_key=gemini_api_key.strip())
+                    client = genai.Client(api_key=aktif_key)
                     img_bytes = oto_foto.getvalue()
                     mime_type = oto_foto.type or "image/jpeg"
 
+                    grup_ipucu = (
+                        f"Mevcut gruplar: {', '.join(mevcut_gruplar)}. Uygun olanı AYNEN seç, "
+                        "eğik çizgi (/) ile uzun birleşik grup yazma. "
+                        if mevcut_gruplar
+                        else "Kısa ve tek bir grup adı yaz (ör. Ağrı Kesici). "
+                    )
+
                     prompt = (
                         "Bu bir ilaç kutusu fotoğrafıdır. Kutuyu incele ve Türkiye'deki tıbbi bilgilere göre "
+                        f"{grup_ipucu}"
                         "SADECE aşağıdaki JSON formatında yanıt ver (başka açıklama yazma):\n"
                         "{\n"
                         '  "ad": "ilacin kisa adi, kucuk harf",\n'
-                        '  "grup": "ilacin grubu",\n'
+                        '  "grup": "kisa tek grup adi",\n'
                         '  "etken_madde": "etken madde adi",\n'
                         '  "aliases": "virgulle ayrilmis alternatif yazimlar veya etken madde",\n'
                         '  "kullanim": "kisa kullanim alani",\n'
@@ -274,11 +204,12 @@ with sekme3:
         if not ad_girdi:
             st.error("İlaç adı boş olamaz.")
         else:
+            hedef_grup = grup_eslestir(grup_girdi, db)
             aliases_list = [a.strip() for a in aliases_girdi.split(",") if a.strip()]
             yan_etki_list = [y.strip() for y in yan_etki_girdi.splitlines() if y.strip()]
 
             db[ad_girdi] = {
-                "grup": grup_girdi or "Diğer",
+                "grup": hedef_grup,
                 "etken_madde": etken_girdi or "-",
                 "kullanim": kullanim_girdi or "-",
                 "yan_etkiler": yan_etki_list,
@@ -292,5 +223,53 @@ with sekme3:
                 hedef = IMAGES_DIR / f"{ad_girdi.replace(' ', '_')}{uzanti}"
                 hedef.write_bytes(oto_foto.getvalue())
 
-            st.success(f"**{ad_girdi.upper()}** hafızaya kaydedildi!")
+            st.session_state["son_kayit_mesaji"] = (
+                f"**{ad_girdi.upper()}**, **{hedef_grup}** grubuna kaydedildi!"
+            )
+            st.rerun()
+
+    if st.session_state.get("son_kayit_mesaji"):
+        st.success(st.session_state.pop("son_kayit_mesaji"))
+
+with col_liste:
+    st.subheader("📚 Hafızadaki İlaçlar (Gruplara Göre)")
+    if not db:
+        st.info("Henüz kayıtlı ilaç yok.")
+    else:
+        kategoriler = gruplari_duzenle(db)
+        for grup_adi, ilaclar in kategoriler.items():
+            with st.expander(f"📁 {grup_adi} ({len(ilaclar)})", expanded=True):
+                for ad, bilgi in ilaclar:
+                    with st.container(border=True):
+                        st.markdown(f"**{ad.upper()}** — *{bilgi.get('etken_madde', '-')}*")
+                        st.caption(f"Kullanım: {bilgi.get('kullanim', '-')}")
+                        if bilgi.get("yan_etkiler"):
+                            st.caption("Yan etkiler: " + ", ".join(bilgi["yan_etkiler"]))
+                        gorsel = gorsel_bul(ad)
+                        if gorsel:
+                            st.image(gorsel, width=140)
+
+                        with st.popover("Grubu değiştir"):
+                            secenekler = mevcut_gruplar + ["Yeni grup yaz..."]
+                            varsayilan_idx = (
+                                secenekler.index(grup_adi) if grup_adi in secenekler else 0
+                            )
+                            secilen = st.selectbox(
+                                "Kategori",
+                                options=secenekler,
+                                index=varsayilan_idx,
+                                key=f"grp_sel_{ad}",
+                            )
+                            yeni_grp = st.text_input(
+                                "Yeni grup adı",
+                                value="" if secilen != "Yeni grup yaz..." else "",
+                                key=f"grp_txt_{ad}",
+                            ).strip()
+                            if st.button("Taşı", key=f"grp_btn_{ad}"):
+                                hedef = (
+                                    yeni_grp if secilen == "Yeni grup yaz..." else secilen
+                                ) or "Diğer"
+                                db[ad]["grup"] = grup_eslestir(hedef, db)
+                                save_db(db)
+                                st.rerun()
 
