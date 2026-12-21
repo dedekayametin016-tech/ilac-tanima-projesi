@@ -293,5 +293,36 @@
       "sodyum bikarbonat",
       "kalsiyum karbonat"
     ]
+  },
+  "gripin": {
+    "grup": "Ağrı kesici / Ateş düşürücü",
+    "etken_madde": "Parasetamol, Kafein",
+    "kullanim": "Ağrı kesici ve ateş düşürücü olarak kullanılır.",
+    "yan_etkiler": [
+      "Bulantı",
+      "Karaciğer enzimlerinde yükselme",
+      "Cilt döküntüsü",
+      "Baş dönmesi"
+    ],
+    "aliases": [
+      "parasetamol",
+      "kafein"
+    ]
+  },
+  "travazol krem": {
+    "grup": "Antifungal / Kortikosteroid",
+    "etken_madde": "izokonazol nitrat, diflukortolon valerat",
+    "kullanim": "mantar enfeksiyonları, iltihaplı deri hastalıkları",
+    "yan_etkiler": [
+      "uygulama bölgesinde yanma",
+      "kaşıntı",
+      "kızarıklık",
+      "ciltte incelme"
+    ],
+    "aliases": [
+      "travazol",
+      "izokonazol nitrat",
+      "diflukortolon valerat"
+    ]
   }
 }

@@ -8,8 +8,14 @@ import streamlit as st
 from google import genai
 from google.genai import types
 
+from cv.anomaly import ambalaj_anomali_analiz
+from cv.geometry_mask import egiklik_ve_perspektif_duzelt
+from cv.ocr_verify import capraz_dogrula, yerel_ocr_oku
+from cv.vision_models import benzer_ilaclari_bul, bolge_tespit_yolo, form_siniflandir
+
 DB_PATH = Path("data/ilac_bilgi.json")
 IMAGES_DIR = Path("images")
+YOLO_MODEL_PATH = Path("cv/models/yolo_ilac.pt")
 
 st.set_page_config(page_title="Yeni İlaç Ekle", page_icon="💊", layout="wide")
 
@@ -104,9 +110,16 @@ with st.sidebar:
     )
     st.divider()
     st.caption(f"Hafızadaki kayıt sayısı: **{len(db)}**")
+    st.caption(
+        "YOLO ağırlığı: "
+        + ("Aktif" if YOLO_MODEL_PATH.exists() else "Yok (ROI fallback)")
+    )
 
 st.title("➕ Yeni İlaç Ekle")
-st.caption("Sadece kutu fotoğrafını yükle; yapay zeka ilacı inceleyip alanları otomatik doldursun.")
+st.caption(
+    "Kutu fotoğrafını yükle; Gemini çıkarımının yanında yerel OCR doğrulama, "
+    "CV benzerlik/form tahmini ve ambalaj anomali analizi çalışsın."
+)
 
 col_ekle, col_liste = st.columns([1.15, 1])
 
@@ -120,26 +133,25 @@ with col_ekle:
     if oto_foto is not None:
         st.image(oto_foto, width=260, caption="Yüklenen fotoğraf")
 
-    if st.button("✨ Fotoğraftan Otomatik Doldur"):
+    if st.button("✨ Fotoğraftan Otomatik Doldur ve CV Analiz Et"):
         aktif_key = (gemini_api_key or varsayilan_key).strip()
         if oto_foto is None:
             st.warning("Önce bir fotoğraf yükle.")
         elif not aktif_key:
             st.error("GEMINI_API_KEY tanımlı değil; sol menüye yapıştır veya setx ile kaydet.")
         else:
-            with st.spinner("Yapay zeka fotoğrafı inceliyor..."):
+            img_bytes = oto_foto.getvalue()
+            mime_type = oto_foto.type or "image/jpeg"
+
+            with st.spinner("Gemini, yerel OCR, CV modelleri ve anomali analizi çalışıyor..."):
                 try:
                     client = genai.Client(api_key=aktif_key)
-                    img_bytes = oto_foto.getvalue()
-                    mime_type = oto_foto.type or "image/jpeg"
-
                     grup_ipucu = (
                         f"Mevcut gruplar: {', '.join(mevcut_gruplar)}. Uygun olanı AYNEN seç, "
                         "eğik çizgi (/) ile uzun birleşik grup yazma. "
                         if mevcut_gruplar
                         else "Kısa ve tek bir grup adı yaz (ör. Ağrı Kesici). "
                     )
-
                     prompt = (
                         "Bu bir ilaç kutusu fotoğrafıdır. Kutuyu incele ve Türkiye'deki tıbbi bilgilere göre "
                         f"{grup_ipucu}"
@@ -168,15 +180,94 @@ with col_ekle:
                     ).strip()
                     veri = json.loads(raw_text)
 
+                    duzeltme = egiklik_ve_perspektif_duzelt(img_bytes)
+                    ocr_girdi_bytes = duzeltme.get("png_bytes") or img_bytes
+                    ocr_sonuc = yerel_ocr_oku(ocr_girdi_bytes)
+                    dogrulama = capraz_dogrula(ocr_sonuc, veri)
+                    yolo_sonuc = bolge_tespit_yolo(ocr_girdi_bytes, YOLO_MODEL_PATH)
+                    benzerler = benzer_ilaclari_bul(ocr_girdi_bytes, IMAGES_DIR)
+                    form_sonuc = form_siniflandir(ocr_girdi_bytes, veri)
+                    anomali_sonuc = ambalaj_anomali_analiz(img_bytes)
+
                     st.session_state["form_ad"] = veri.get("ad", "")
                     st.session_state["form_grup"] = veri.get("grup", "")
                     st.session_state["form_etken"] = veri.get("etken_madde", "")
                     st.session_state["form_aliases"] = veri.get("aliases", "")
                     st.session_state["form_kullanim"] = veri.get("kullanim", "")
                     st.session_state["form_yan_etki"] = veri.get("yan_etkiler", "")
-                    st.success("Bilgiler otomatik dolduruldu! Aşağıdan kontrol edip kaydedebilirsin.")
+
+                    st.session_state["cv_rapor"] = {
+                        "ocr": ocr_sonuc,
+                        "dogrulama": dogrulama,
+                        "yolo": yolo_sonuc,
+                        "benzerler": benzerler,
+                        "form": form_sonuc,
+                        "anomali": {
+                            k: v for k, v in anomali_sonuc.items() if k != "heatmap_png"
+                        },
+                        "heatmap_png": anomali_sonuc.get("heatmap_png"),
+                        "kirpilmis_png": anomali_sonuc.get("kirpilmis_png"),
+                    }
+                    st.success("Analiz tamamlandı! Aşağıdaki CV raporunu ve formu kontrol edebilirsin.")
                 except Exception as e:
-                    st.error(f"Otomatik okuma sırasında hata oluştu: {e}")
+                    st.error(f"Otomatik okuma/analiz sırasında hata oluştu: {e}")
+
+    cv_rapor = st.session_state.get("cv_rapor")
+    if cv_rapor:
+        dogr = cv_rapor["dogrulama"]
+        anom = cv_rapor["anomali"]
+
+        with st.expander("🔬 Görüntü İşleme & Çapraz Doğrulama Raporu", expanded=True):
+            m1, m2, m3 = st.columns(3)
+            m1.metric("OCR Güven Skoru", f"{dogr['guven_skoru']}/100")
+            m2.metric("Form Tahmini", cv_rapor["form"].get("form", "-"))
+            m3.metric("Anomali Skoru", f"{anom.get('anomali_skoru', 0)}/100")
+
+            if dogr.get("celiski_var"):
+                st.error(
+                    "Çelişki tespit edildi! " + " | ".join(dogr.get("uyarilar", []))
+                )
+            elif dogr.get("uyarilar"):
+                st.warning(" | ".join(dogr["uyarilar"]))
+
+            for n in dogr.get("notlar", []):
+                st.caption(f"• {n}")
+
+            st.caption(
+                f"OCR Motoru: `{dogr.get('motor')}` | Tespit edilen dozajlar: "
+                f"`{', '.join(dogr.get('ocr_dozajlar') or ['-'])}`"
+            )
+
+            yolo_tespit = cv_rapor["yolo"].get("tespitler", [])
+            st.caption(
+                f"Bölge tespiti ({cv_rapor['yolo'].get('motor')}): {len(yolo_tespit)} bölge"
+            )
+
+            if cv_rapor.get("benzerler"):
+                ozet = ", ".join(
+                    f"{b['ilac']} ({b['benzerlik']})" for b in cv_rapor["benzerler"]
+                )
+                st.caption(f"Görsel benzerlik adayları: {ozet}")
+
+            for u in anom.get("uyarilar", []):
+                st.warning(f"Ambalaj uyarısı: {u}")
+
+            g1, g2 = st.columns(2)
+            if cv_rapor.get("kirpilmis_png"):
+                g1.image(
+                    cv_rapor["kirpilmis_png"],
+                    width=280,
+                    caption=(
+                        f"Düzeltilmiş & Kırpılmış Kutu "
+                        f"({anom.get('duzeltme_yontemi')}, {anom.get('maske_yontemi')})"
+                    ),
+                )
+            if cv_rapor.get("heatmap_png"):
+                g2.image(
+                    cv_rapor["heatmap_png"],
+                    width=280,
+                    caption="Maskeli Ambalaj Anomali Isı Haritası",
+                )
 
     with st.form("yeni_ilac_formu"):
         ad_girdi = (
