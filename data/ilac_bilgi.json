@@ -324,5 +324,20 @@
       "izokonazol nitrat",
       "diflukortolon valerat"
     ]
+  },
+  "nasovine": {
+    "grup": "Soğuk algınlığı / Kombinasyon",
+    "etken_madde": "Ksilometazolin hidroklorür",
+    "kullanim": "Burun tıkanıklığı",
+    "yan_etkiler": [
+      "Burun mukozasında kuruluk",
+      "Yanma hissi",
+      "Hapşırma"
+    ],
+    "aliases": [
+      "ksilometazolin",
+      "xylometazoline",
+      "nasovine burun spreyi"
+    ]
   }
 }
