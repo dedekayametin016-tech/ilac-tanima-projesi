@@ -161,26 +161,53 @@ def benzer_ilaclari_bul(
 def form_siniflandir(img_bytes: bytes, gemini_veri: dict[str, Any] | None = None) -> dict[str, Any]:
     bgr = _bytes_to_bgr(img_bytes)
     if bgr is None:
-        return {"form": "bilinmiyor", "kaynak": "hatali_gorsel"}
+        return {"form": "bilinmiyor", "kaynak": "hatali_gorsel", "en_boy_orani": 0.0}
 
     h, w = bgr.shape[:2]
     oran = h / max(w, 1)
+    veri = gemini_veri or {}
     metin_ipucu = " ".join(
-        [
-            str((gemini_veri or {}).get("ad", "")),
-            str((gemini_veri or {}).get("kullanim", "")),
-            str((gemini_veri or {}).get("grup", "")),
-        ]
+        str(veri.get(k) or "")
+        for k in ("ad", "grup", "etken_madde", "aliases", "kullanim")
     ).lower()
 
-    if any(k in metin_ipucu for k in ["krem", "pomad", "merhem", "jel", "tüp", "tup"]):
-        return {"form": "krem / tüp", "kaynak": "metin+cv"}
-    if any(k in metin_ipucu for k in ["şurup", "surup", "solüsyon", "süspansiyon"]):
-        return {"form": "şurup / süspansiyon", "kaynak": "metin+cv"}
-    if any(k in metin_ipucu for k in ["sprey", "nazal", "inhaler"]):
-        return {"form": "sprey / inhaler", "kaynak": "metin+cv"}
-    if any(k in metin_ipucu for k in ["damla", "oftalmik", "göz"]):
-        return {"form": "damla", "kaynak": "metin+cv"}
-    if oran > 1.35:
-        return {"form": "şişe / dikey kutu", "kaynak": "en_boy_orani"}
-    return {"form": "tablet / kutu", "kaynak": "en_boy_orani"}
+    tup_kelimeler = ("krem", "pomad", "merhem", "jel", "tüp", "tup")
+    sise_kelimeler = (
+        "şampuan",
+        "sampuan",
+        "losyon",
+        "solüsyon",
+        "solusyon",
+        "sprey",
+        "nazal",
+        "inhaler",
+        "damla",
+        "oftalmik",
+        "göz",
+        "şurup",
+        "surup",
+        "süspansiyon",
+        "suspansiyon",
+        "çözelti",
+        "cozelti",
+    )
+
+    if any(k in metin_ipucu for k in tup_kelimeler):
+        form_adi = "krem / tüp"
+        kaynak = "metin+cv"
+    elif any(k in metin_ipucu for k in sise_kelimeler):
+        form_adi = "şişe / dikey kutu"
+        kaynak = "metin+cv"
+    elif oran >= 1.35:
+        form_adi = "şişe / dikey kutu"
+        kaynak = "en_boy_orani"
+    else:
+        form_adi = "tablet / kutu"
+        kaynak = "en_boy_orani"
+
+    return {
+        "form": form_adi,
+        "kaynak": kaynak,
+        "en_boy_orani": round(oran, 2),
+    }
+
